@@ -114,6 +114,50 @@ public class MainActivity extends Activity {
                 return GeckoResult.fromValue(answer);
             }
         });
+        // <select> lists (birth month on the sign-up form, ...): Gecko hands them to the app, which has to show them.
+        session.setPromptDelegate(new GeckoSession.PromptDelegate() {
+            @Override
+            public GeckoResult<PromptResponse> onChoicePrompt(GeckoSession s, ChoicePrompt prompt) {
+                GeckoResult<PromptResponse> result = new GeckoResult<>();
+                boolean[] done = {false};   // confirm, then the dialog's own dismiss: answer once
+                java.util.function.Consumer<PromptResponse> answer = r -> { if (!done[0]) { done[0] = true; result.complete(r); } };
+                java.util.List<ChoicePrompt.Choice> opts = new java.util.ArrayList<>();
+                flatten(prompt.choices, opts);
+                String[] labels = new String[opts.size()];
+                boolean[] checked = new boolean[opts.size()];
+                for (int i = 0; i < labels.length; i++) { labels[i] = opts.get(i).label; checked[i] = opts.get(i).selected; }
+                AlertDialog.Builder d = new AlertDialog.Builder(MainActivity.this, android.R.style.Theme_Material_Dialog_Alert);
+                if (prompt.message != null && !prompt.message.isEmpty()) d.setTitle(prompt.message);
+                if (prompt.type == ChoicePrompt.Type.MULTIPLE) {
+                    d.setMultiChoiceItems(labels, checked, (dlg, i, on) -> checked[i] = on)
+                     .setPositiveButton(android.R.string.ok, (dlg, w) -> {
+                         java.util.List<String> ids = new java.util.ArrayList<>();
+                         for (int i = 0; i < checked.length; i++) if (checked[i]) ids.add(opts.get(i).id);
+                         answer.accept(prompt.confirm(ids.toArray(new String[0])));
+                     });
+                } else {
+                    int sel = -1;
+                    for (int i = 0; i < checked.length; i++) if (checked[i]) sel = i;
+                    d.setSingleChoiceItems(labels, sel, (dlg, i) -> {
+                        dlg.dismiss();
+                        if (!opts.get(i).disabled) answer.accept(prompt.confirm(opts.get(i).id));
+                        else answer.accept(prompt.dismiss());
+                    });
+                }
+                d.setOnCancelListener(dlg -> answer.accept(prompt.dismiss()));
+                d.setOnDismissListener(dlg -> answer.accept(prompt.dismiss())); // no-op if already answered
+                d.show();
+                return result;
+            }
+
+            private void flatten(ChoicePrompt.Choice[] in, java.util.List<ChoicePrompt.Choice> out) {
+                if (in == null) return;
+                for (ChoicePrompt.Choice c : in) {
+                    if (c.separator) continue;
+                    if (c.items != null) flatten(c.items, out); else out.add(c);   // <optgroup>: its options
+                }
+            }
+        });
         // Page <-> app channel (content script -> background page -> here): the page tells us when a sheet is open so Back
         // can close it instead of leaving the app.
         extension.accept(ext -> ext.setMessageDelegate(new WebExtension.MessageDelegate() {

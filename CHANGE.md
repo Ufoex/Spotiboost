@@ -1,3 +1,23 @@
+## Spotiboost v0.1.6
+
+<!-- lang:en -->
+### What's new
+
+- Lyrics follow the song again, in the normal view and in full screen. They also follow after you tap a line to jump to it, and they land on the current line when you open them mid-song.
+- If you scroll the lyrics by hand, they stay where you left them for a few seconds and then come back to the current line.
+- Tapping a lyric line no longer leaves it white and underlined.
+- The bottom navigation bar is hidden when you are signed out, including the login screen.
+- Drop-down lists on web forms now work, for example the birth month when creating an account.
+
+<!-- lang:es -->
+### Novedades
+
+- La letra vuelve a seguir la canción, en la vista normal y en pantalla completa. También la sigue después de tocar una línea para saltar a ella, y al abrirla a media canción cae en la línea actual.
+- Si deslizas la letra con el dedo, se queda donde la dejaste unos segundos y luego vuelve a la línea actual.
+- Al tocar una línea de la letra ya no se queda blanca y subrayada.
+- La barra de navegación de abajo se oculta cuando no has iniciado sesión, incluida la pantalla de login.
+- Las listas desplegables de los formularios web ya funcionan, por ejemplo el mes de nacimiento al crear una cuenta.
+
 ## Spotiboost v0.1.5
 
 <!-- lang:en -->

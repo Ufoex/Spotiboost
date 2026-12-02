@@ -27,6 +27,9 @@
       align-items: center; justify-content: center; gap: 2px; font: 600 11px/1 inherit; padding: 0; cursor: pointer; }
     #sb-nav button.on { color: #fff; }
     #sb-nav svg { width: 24px; height: 24px; fill: currentColor; }
+    /* signed out (login button in the top bar): no nav bar, and no room reserved for it */
+    body:has([data-testid="login-button"]) { --sb-nav: 0px; }
+    body:has([data-testid="login-button"]) #sb-nav { display: none; }
     body:has(input:focus) #sb-nav, body.sb-np-open #sb-nav { display: none; } /* keyboard up / full-screen player */
     html, body, ${GRID} { min-width: 0 !important; overflow-x: clip !important; }
     ${GRID} {
@@ -81,21 +84,27 @@
        wrapper on the way down to the lines a real width. */
     body.sb-lyrics ${GRID} > div:has([data-testid="lyrics-line"]) {
       grid-area: auto !important; position: fixed !important; left: 0; right: 0; top: 56px; bottom: calc(96px + var(--sb-nav)); z-index: 65;
-      width: auto !important; height: auto !important; overflow: auto !important; background: #121212; box-sizing: border-box;
+      width: auto !important; height: auto !important; margin-top: 0 !important; overflow: clip !important; background: #121212; box-sizing: border-box; /* clip: not even scrollIntoView can shift the sheet and its header */
     }
     body.sb-lyrics ${GRID} > div:has([data-testid="lyrics-line"]) div:has([data-testid="lyrics-line"]) {
       position: static !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important;
       height: auto !important; transform: none !important; overflow: visible !important; box-sizing: border-box;
       padding-top: 0 !important; margin-top: 0 !important; /* desktop layout reserved ~270px above the lines */
     }
+    /* Spotify's own scroll node (the sheet's child) must keep the sheet's size and do the scrolling: its auto-scroll only fires for a line
+       inside a zone computed from that node's rect, so with the 0px height the rule above gives it, the lyrics never followed the song. */
+    body.sb-lyrics ${GRID} > div:has([data-testid="lyrics-line"]) > div:has([data-testid="lyrics-line"]) { height: 100% !important; overflow: auto !important; }
     /* only the wrapper right above the lines keeps room for the (absolute) header, as a % of the screen height */
     body.sb-lyrics ${GRID} > div:has([data-testid="lyrics-line"]) div:has(> div > [data-testid="lyrics-line"]) { padding-top: calc(var(--sb-hd, 9vh) + 1vh) !important; }
     body.sb-lyrics ${GRID} > div:has([data-testid="lyrics-line"]) div:has(> [data-testid="lyrics-line"]) > :not([data-testid="lyrics-line"]) { padding: 0 20px; margin-top: 0 !important; box-sizing: border-box; }
     body.sb-lyrics [data-testid="lyrics-line"] { width: auto !important; padding: 0 20px; box-sizing: border-box; }
+    /* touch screens keep :hover on the last tapped line (white + underline): no hover look on lyrics, the current line keeps its own */
+    body.sb-lyrics [data-testid="lyrics-line"]:hover, body.sb-lyrics [data-testid="lyrics-line"]:hover * { text-decoration: none !important; }
+    body.sb-lyrics [data-testid="lyrics-line"]:hover:not(.sb-act), body.sb-lyrics [data-testid="lyrics-line"]:hover:not(.sb-act) * { color: var(--sb-lyr) !important; }
     /* Spotify balances the wrapped lines (~55% of the width): use the whole row instead */
     body.sb-lyrics [data-testid="lyrics-line"], body.sb-lyrics [data-testid="lyrics-line"] * { text-wrap: wrap !important; }
     /* lyrics header (marked by boost.js): title on its own row, icons below; the "switch to video" label is dropped */
-    .sb-hd { flex-wrap: wrap !important; row-gap: 4px; }
+    .sb-hd { flex-wrap: wrap !important; row-gap: 4px; backdrop-filter: blur(12px); background: #0000004d; } /* the lines scroll under it */
     .sb-hd > :first-child { flex: 1 0 100% !important; width: auto !important; }
     .sb-hd button > span:not(:has(svg)) { display: none !important; }
     .sb-hd * { min-width: 0 !important; } /* the video button's wrapper reserves 156px even without its label */
@@ -263,6 +272,8 @@
       var btn = e.target.closest && e.target.closest('button[data-a]'); if (!btn) return;
       var o = origs(), a = btn.dataset.a; if (!o) return;
       if (a === 'close') return closeNp();
+      // lyrics: mark the sheet before they mount, Spotify's one scroll to the current line (song already running) would hit a collapsed layout
+      if (a === 'lyrics' && o.lyrics && o.lyrics.getAttribute('aria-pressed') !== 'true') document.body.classList.add('sb-lyrics'), lyrGrace = Date.now() + 1500; // the 400 ms sync would drop it before Spotify's button turns pressed
       if (a === 'connect' || a === 'lyrics' || a === 'queue') { closeNp(); setTimeout(function () { if (o[a]) o[a].click(); }, 120); return; }
       if (o[a]) o[a].click();
       setTimeout(syncNp, 150);
@@ -298,6 +309,9 @@
       native.onMessage.addListener(function (m) { if (m && m.back) closeTop(); });
     }
   } catch (e) { native = null; }
+  var lyrGrace = 0, lyrAway = 0; // lyrAway: no auto-centring until this time, set while the finger scrolls the lyrics
+  document.addEventListener('touchmove', function () { if (document.body.classList.contains('sb-lyrics')) lyrAway = Date.now() + 4000; }, { capture: true, passive: true });
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-testid="lyrics-line"]')) lyrAway = 0; }, true);
   function overlayOpen() { var c = document.body.classList; return c.contains('sb-np-open') || c.contains('sb-panel') || c.contains('sb-lyrics'); }
   var lastReported = null;
   function report() {
@@ -337,7 +351,7 @@
     ['library', t('library'), '<svg viewBox="0 0 24 24"><path d="M4 4h2v16H4zM8 4h2v16H8zM12.4 5.2l1.9-.6 4.6 15.3-1.9.6z"/></svg>']
   ];
   function buildNav() {
-    if (q1('#sb-nav') || !document.body) return;
+    if (q1('#sb-nav') || !document.body || location.hostname !== 'open.spotify.com') return; // not on accounts.spotify.com (login)
     var n = document.createElement('div'); n.id = 'sb-nav';
     n.innerHTML = NAV.map(function (i) { return '<button data-n="' + i[0] + '">' + i[2] + '<span>' + i[1] + '</span></button>'; }).join('');
     document.body.appendChild(n);
@@ -376,11 +390,31 @@
     var o = origs(); if (!o) return;
     var on = function (x) { return !!x && x.getAttribute('aria-pressed') === 'true'; };
     document.body.classList.toggle('sb-panel', on(o.queue) || on(o.connect));
-    document.body.classList.toggle('sb-lyrics', on(o.lyrics));
+    document.body.classList.toggle('sb-lyrics', on(o.lyrics) || Date.now() < lyrGrace);
     // lyrics panel open but nothing to show for 1.5 s (a song without lyrics): say so instead of a black screen
     var lyrOn = document.body.classList.contains('sb-lyrics'), hasLines = !!q1('[data-testid="lyrics-line"]');
     if (!lyrOn || hasLines) noLyrSince = 0; else if (!noLyrSince) noLyrSince = Date.now();
     var showNo = lyrOn && !hasLines && Date.now() - noLyrSince > 1500;
+    // Spotify only follows the song while the current line sits in a central zone, and has a "sync" button for the rest that this
+    // browser never draws (no CSS timeline-scope). Opened mid-song, or after tapping a line to jump there, the current line (the one
+    // drawn in another colour than the rest) can be outside that zone: bring it back to the middle myself, unless the user is
+    // scrolling by hand (for 4 s after the last touch move)
+    if (!lyrOn) lyrAway = 0;
+    if (lyrOn && hasLines) {
+      var ls = [].slice.call(document.querySelectorAll('[data-testid="lyrics-line"]')), cc = {}, top = '', act = null;
+      ls.forEach(function (l) { var c = getComputedStyle(l).color; cc[c] = (cc[c] || 0) + 1; if (!top || cc[c] > cc[top]) top = c; });
+      // current line = the only one drawn in another colour; the instrumental marks (♪) can be white even when idle, so they only count when nothing else does
+      var odd = ls.filter(function (l) { var c = getComputedStyle(l); return c.color !== top && c.textDecorationLine !== 'underline'; }),
+          words = odd.filter(function (l) { return l.textContent.trim() !== '\u266a'; });
+      act = words.length === 1 ? words[0] : !words.length && odd.length === 1 ? odd[0] : null;
+      ls.forEach(function (l) { l.classList.toggle('sb-act', l === act); }); // lets the CSS drop the sticky touch :hover on every other line
+      if (top) document.body.style.setProperty('--sb-lyr', top);
+      for (var node = act; node && getComputedStyle(node).overflowY !== 'auto'; node = node.parentElement);
+      if (act && node && Date.now() > lyrAway) {
+        var r = act.getBoundingClientRect(), nr = node.getBoundingClientRect(), mid = (r.top + r.bottom) / 2;
+        if (mid < nr.top + nr.height / 4 || mid > nr.bottom - nr.height / 4) act.scrollIntoView({ block: 'center' });
+      }
+    }
     if (showNo && !q1('#sb-nolyr')) {
       var nl = document.createElement('div'); nl.id = 'sb-nolyr'; nl.innerHTML = '<span>' + t('noLyrics') + '</span>'; document.body.appendChild(nl);
     }
