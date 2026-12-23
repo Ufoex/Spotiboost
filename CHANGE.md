@@ -1,3 +1,25 @@
+## Spotiboost v0.1.7
+
+<!-- lang:en -->
+### What's new
+
+- New animated lyrics style, next to Spotify's original: the current line grows and fills word by word over the cover art. Each style has its own button.
+- More songs with lyrics: when Spotify has none, the animated style looks them up on LRCLIB (the song title, artist and length are sent to lrclib.net). Songs without timed lyrics show the plain text.
+- A lyrics button only appears when the song has lyrics for that style.
+- New buttons in the lyrics view to follow the song or not, and for full screen.
+- The player bar no longer fades away while the lyrics are open, and dialogs fit the screen.
+- Audio ads no longer get stuck and block changing songs.
+
+<!-- lang:es -->
+### Novedades
+
+- Nuevo estilo de letra animada, junto al original de Spotify: la línea actual crece y se va rellenando palabra por palabra sobre la portada. Cada estilo tiene su botón.
+- Más canciones con letra: cuando Spotify no la tiene, el estilo animado la busca en LRCLIB (se envían a lrclib.net el título, el artista y la duración). Las canciones sin letra sincronizada muestran el texto fijo.
+- El botón de letra solo aparece si la canción tiene letra para ese estilo.
+- Nuevos botones en la letra para seguir o no la canción, y para pantalla completa.
+- La barra del reproductor ya no se desvanece con la letra abierta, y los diálogos caben en la pantalla.
+- Los anuncios de audio ya no se quedan trabados impidiendo cambiar de canción.
+
 ## Spotiboost v0.1.6
 
 <!-- lang:en -->

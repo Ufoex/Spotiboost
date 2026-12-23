@@ -14,3 +14,8 @@ browser.runtime.onConnect.addListener(p => {
   p.onMessage.addListener(m => app().postMessage(m));
   p.onDisconnect.addListener(() => { if (content === p) { content = null; if (nat) nat.postMessage({ overlay: false }); } });
 });
+// LRCLIB for the content script, whose own requests the page's policy blocks
+browser.runtime.onMessage.addListener(m => {
+  if (!m || typeof m.lrc !== 'string') return;
+  return fetch('https://lrclib.net/api/' + m.lrc).then(r => { if (r.ok) return r.json(); if (r.status === 404) return null; throw new Error(r.status); });
+});

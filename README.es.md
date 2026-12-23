@@ -23,7 +23,7 @@ Spotiboost es un cliente de Android para el reproductor web de Spotify (`open.sp
 
 ## Funciones
 
-- Interfaz móvil: barra inferior (Inicio, Buscar, Biblioteca), reproductor ampliado, cola, dispositivos y letra a pantalla completa.
+- Interfaz móvil: barra inferior (Inicio, Buscar, Biblioteca), reproductor ampliado, cola, dispositivos y letra a pantalla completa (de Spotify o animada; las que faltan se buscan en [LRCLIB](https://lrclib.net)).
 - Reproducción en segundo plano y con la pantalla apagada: servicio en primer plano, notificación y controles de la pantalla de bloqueo.
 - Inglés y español, según el idioma del teléfono.
 - Aviso si el ahorro de energía está activo o faltan las notificaciones, porque pueden cortar la música.
